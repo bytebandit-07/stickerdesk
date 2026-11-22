@@ -1,11 +1,11 @@
-import Database from 'better-sqlite3';
+import { DatabaseSync } from 'node:sqlite';
 import path from 'path';
 import fs from 'fs';
 
-let dbInstance: Database.Database | null = null;
+let dbInstance: DatabaseSync | null = null;
 let stickersDirPath: string | null = null;
 
-export function initDb(userDataPath: string): Database.Database {
+export function initDb(userDataPath: string): DatabaseSync {
   if (dbInstance) {
     return dbInstance;
   }
@@ -16,10 +16,10 @@ export function initDb(userDataPath: string): Database.Database {
   stickersDirPath = stickersDir;
 
   const dbPath = path.join(dataDir, 'db.sqlite');
-  const db = new Database(dbPath);
+  const db = new DatabaseSync(dbPath);
 
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
+  db.exec('PRAGMA journal_mode = WAL');
+  db.exec('PRAGMA foreign_keys = ON');
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS stickers (
@@ -73,7 +73,7 @@ export function initDb(userDataPath: string): Database.Database {
   return db;
 }
 
-export function getDb(): Database.Database {
+export function getDb(): DatabaseSync {
   if (!dbInstance) {
     throw new Error('Database has not been initialized. Call initDb() first.');
   }

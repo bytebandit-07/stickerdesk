@@ -25,7 +25,7 @@ A local-first Windows desktop application built with Electron, React, TypeScript
 
 - **Runtime:** Electron 31 + Node.js
 - **Frontend:** React 18, TypeScript 5, Vite 5
-- **Local Database:** SQLite via `better-sqlite3` (WAL mode enabled)
+- **Local Database:** Built-in SQLite via `node:sqlite` (WAL mode enabled)
 - **Local Server:** Express API with per-launch cryptographic token authorization
 - **AI / ML:** ONNX Runtime Web (`ort-wasm-simd-threaded.jsep.wasm`)
 

@@ -13,7 +13,7 @@ A Windows desktop app where the user imports a PNG/JPG, crops it, removes the ba
 | Cropping | react-easy-crop (rect) + custom Canvas lasso tool |
 | Background removal | @imgly/background-removal (runs in renderer, no Python) |
 | 3D | three.js (+ @react-three/fiber for the studio preview) |
-| Local backend | Node + Express inside Electron main process, better-sqlite3 |
+| Local backend | Node + Express inside Electron main process, node:sqlite |
 | Packaging | electron-builder (Windows NSIS installer) |
 
 ## 3. Project structure
