@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { WidgetStatePayload } from '../../electron/widgetManager';
 import { buildStickerExtrudeGeometry } from '../lib/three/extrude';
 import { createHoloMaterial } from './shaders/holo';
+import { logger } from '../utils/logger';
 
 interface Widget3DProps {
   widgetState: WidgetStatePayload;
@@ -113,6 +114,10 @@ export const Widget3D: React.FC<Widget3DProps> = ({ widgetState, serverBaseUrl }
         64,
         Math.min(1200, Math.round(window.innerWidth * scaleFactor))
       );
+      logger.info('Widget3D', 'Resized widget via wheel', {
+        widgetId: current.id,
+        width: nextWidth,
+      });
       window.stickerdesk.setWidgetBounds(current.id, { width: nextWidth });
     };
 
@@ -156,6 +161,12 @@ export const Widget3D: React.FC<Widget3DProps> = ({ widgetState, serverBaseUrl }
     };
 
     const handleWindowMouseUp = (): void => {
+      if (dragSessionRef.current) {
+        logger.info('Widget3D', 'Ended drag session', {
+          widgetId: stateRef.current.id,
+          mode: dragSessionRef.current.mode,
+        });
+      }
       dragSessionRef.current = null;
     };
 
@@ -194,8 +205,11 @@ export const Widget3D: React.FC<Widget3DProps> = ({ widgetState, serverBaseUrl }
         if (requestRenderRef.current) {
           requestRenderRef.current();
         }
-      } catch {
-        // Ignore cursor polling errors
+      } catch (err: unknown) {
+        logger.error('Widget3D', 'Failed to poll cursor position', {
+          widgetId: stateRef.current.id,
+          error: err instanceof Error ? err.message : String(err),
+        });
       }
     };
 
@@ -519,6 +533,11 @@ export const Widget3D: React.FC<Widget3DProps> = ({ widgetState, serverBaseUrl }
 
     const imageUrl = `${serverBaseUrl}/files/stickers/${widgetState.stickerFilePath}`;
     const activeTheme = widgetState.settings.theme ?? 'vinyl';
+    logger.info('Widget3D', 'Initializing 3D scene', {
+      widgetId: stateRef.current.id,
+      theme: activeTheme,
+      stickerFilePath: widgetState.stickerFilePath,
+    });
 
     void buildStickerExtrudeGeometry(imageUrl, activeTheme)
       .then((res) => {
@@ -561,10 +580,23 @@ export const Widget3D: React.FC<Widget3DProps> = ({ widgetState, serverBaseUrl }
         shadowMesh.visible = stateRef.current.settings.shadowEnabled ?? true;
         rootGroup.add(shadowMesh);
 
+        logger.info('Widget3D', 'Built 3D sticker mesh', {
+          widgetId: stateRef.current.id,
+          theme: activeTheme,
+          worldWidth: res.worldWidth,
+          worldHeight: res.worldHeight,
+          extrudeDepth: res.extrudeDepth,
+        });
+
         requestWakeRender();
       })
       .catch((err: unknown) => {
-        console.error('[StickerDesk 3D] Failed to build 3D sticker:', err);
+        logger.error('Widget3D', 'Failed to build 3D sticker', {
+          widgetId: stateRef.current.id,
+          theme: activeTheme,
+          imageUrl,
+          error: err instanceof Error ? err.message : String(err),
+        });
       });
 
     const handleResize = (): void => {
@@ -581,6 +613,9 @@ export const Widget3D: React.FC<Widget3DProps> = ({ widgetState, serverBaseUrl }
 
     return () => {
       disposed = true;
+      logger.info('Widget3D', 'Disposing 3D scene', {
+        widgetId: stateRef.current.id,
+      });
       requestRenderRef.current = null;
       window.cancelAnimationFrame(animationFrameId);
       window.removeEventListener('resize', handleResize);
@@ -602,6 +637,10 @@ export const Widget3D: React.FC<Widget3DProps> = ({ widgetState, serverBaseUrl }
 
   const handleMouseDownMove = (e: React.MouseEvent<HTMLDivElement>): void => {
     if (e.button !== 0 || widgetState.locked || widgetState.clickThrough) return;
+    logger.info('Widget3D', 'Started drag session', {
+      widgetId: widgetState.id,
+      mode: 'move',
+    });
     dragSessionRef.current = {
       mode: 'move',
       startCursorScreenX: e.screenX,
@@ -615,6 +654,10 @@ export const Widget3D: React.FC<Widget3DProps> = ({ widgetState, serverBaseUrl }
   const handleMouseDownResize = (e: React.MouseEvent<HTMLDivElement>): void => {
     e.stopPropagation();
     if (e.button !== 0 || widgetState.locked || widgetState.clickThrough) return;
+    logger.info('Widget3D', 'Started drag session', {
+      widgetId: widgetState.id,
+      mode: 'resize',
+    });
     dragSessionRef.current = {
       mode: 'resize',
       startCursorScreenX: e.screenX,
@@ -629,6 +672,9 @@ export const Widget3D: React.FC<Widget3DProps> = ({ widgetState, serverBaseUrl }
     e.preventDefault();
     e.stopPropagation();
     dragSessionRef.current = null;
+    logger.info('Widget3D', 'Opened widget context menu', {
+      widgetId: widgetState.id,
+    });
     window.stickerdesk.showWidgetContextMenu(widgetState.id);
   };
 

@@ -14,16 +14,37 @@ const WidgetRoot: React.FC = () => {
 	useEffect(() => {
 		const params = new URLSearchParams(window.location.search);
 		const widgetId = params.get("widgetId");
-		if (!widgetId) return;
+		if (!widgetId) {
+			logger.error("WidgetRoot", "Missing widgetId query parameter");
+			return;
+		}
 
 		const init = async (): Promise<void> => {
-			const [config, state] = await Promise.all([
-				window.stickerdesk.getServerConfig(),
-				window.stickerdesk.getWidgetState(widgetId),
-			]);
-			setServerBaseUrl(config.baseUrl);
-			if (state) {
-				setWidgetState(state);
+			try {
+				const [config, state] = await Promise.all([
+					window.stickerdesk.getServerConfig(),
+					window.stickerdesk.getWidgetState(widgetId),
+				]);
+				setServerBaseUrl(config.baseUrl);
+				if (state) {
+					logger.info("WidgetRoot", "Initialized widget", {
+						widgetId,
+						mode: state.mode,
+						serverBaseUrl: config.baseUrl,
+						locked: state.locked,
+						clickThrough: state.clickThrough,
+					});
+					setWidgetState(state);
+				} else {
+					logger.error("WidgetRoot", "Widget state not found on init", {
+						widgetId,
+					});
+				}
+			} catch (err: unknown) {
+				logger.error("WidgetRoot", "Failed to initialize widget", {
+					widgetId,
+					error: err instanceof Error ? err.message : String(err),
+				});
 			}
 		};
 
@@ -32,6 +53,14 @@ const WidgetRoot: React.FC = () => {
 		const unsubscribe = window.stickerdesk.onWidgetStateUpdated(
 			(updated) => {
 				if (updated.id === widgetId) {
+					logger.info("WidgetRoot", "Received widget state update", {
+						widgetId: updated.id,
+						mode: updated.mode,
+						locked: updated.locked,
+						clickThrough: updated.clickThrough,
+						opacity: updated.opacity,
+						settings: updated.settings,
+					});
 					setWidgetState(updated);
 				}
 			},

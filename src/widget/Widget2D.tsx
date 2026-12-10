@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import type { WidgetStatePayload } from '../../electron/widgetManager';
+import { logger } from '../utils/logger';
 
 export interface Widget2DProps {
   widgetState: WidgetStatePayload;
@@ -44,6 +45,10 @@ export const Widget2D: React.FC<Widget2DProps> = ({ widgetState, serverBaseUrl }
         64,
         Math.min(1200, Math.round(window.innerWidth * scaleFactor))
       );
+      logger.info('Widget2D', 'Resized widget via wheel', {
+        widgetId: current.id,
+        width: nextWidth,
+      });
       window.stickerdesk.setWidgetBounds(current.id, { width: nextWidth });
     };
 
@@ -86,6 +91,12 @@ export const Widget2D: React.FC<Widget2DProps> = ({ widgetState, serverBaseUrl }
     };
 
     const handleWindowMouseUp = (): void => {
+      if (dragSessionRef.current) {
+        logger.info('Widget2D', 'Ended drag session', {
+          widgetId: stateRef.current.id,
+          mode: dragSessionRef.current.mode,
+        });
+      }
       dragSessionRef.current = null;
     };
 
@@ -99,6 +110,10 @@ export const Widget2D: React.FC<Widget2DProps> = ({ widgetState, serverBaseUrl }
 
   const handleMouseDownMove = (e: React.MouseEvent<HTMLDivElement>): void => {
     if (e.button !== 0 || widgetState.locked || widgetState.clickThrough) return;
+    logger.info('Widget2D', 'Started drag session', {
+      widgetId: widgetState.id,
+      mode: 'move',
+    });
     dragSessionRef.current = {
       mode: 'move',
       startCursorScreenX: e.screenX,
@@ -112,6 +127,10 @@ export const Widget2D: React.FC<Widget2DProps> = ({ widgetState, serverBaseUrl }
   const handleMouseDownResize = (e: React.MouseEvent<HTMLDivElement>): void => {
     e.stopPropagation();
     if (e.button !== 0 || widgetState.locked || widgetState.clickThrough) return;
+    logger.info('Widget2D', 'Started drag session', {
+      widgetId: widgetState.id,
+      mode: 'resize',
+    });
     dragSessionRef.current = {
       mode: 'resize',
       startCursorScreenX: e.screenX,
@@ -126,6 +145,9 @@ export const Widget2D: React.FC<Widget2DProps> = ({ widgetState, serverBaseUrl }
     e.preventDefault();
     e.stopPropagation();
     dragSessionRef.current = null;
+    logger.info('Widget2D', 'Opened widget context menu', {
+      widgetId: widgetState.id,
+    });
     window.stickerdesk.showWidgetContextMenu(widgetState.id);
   };
 
@@ -178,6 +200,19 @@ export const Widget2D: React.FC<Widget2DProps> = ({ widgetState, serverBaseUrl }
           src={`${serverBaseUrl}/files/stickers/${widgetState.stickerFilePath}`}
           alt="Sticker Widget"
           draggable={false}
+          onLoad={() => {
+            logger.info('Widget2D', 'Sticker image loaded', {
+              widgetId: widgetState.id,
+              stickerFilePath: widgetState.stickerFilePath,
+            });
+          }}
+          onError={() => {
+            logger.error('Widget2D', 'Failed to load sticker image', {
+              widgetId: widgetState.id,
+              stickerFilePath: widgetState.stickerFilePath,
+              serverBaseUrl,
+            });
+          }}
           style={{
             width: '100%',
             height: '100%',

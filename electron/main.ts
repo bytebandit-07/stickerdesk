@@ -10,7 +10,12 @@ import {
 } from 'electron';
 import path from 'path';
 import crypto from 'crypto';
+import log from 'electron-log/main';
 import { initDb } from './server/db';
+
+log.initialize();
+log.errorHandler.startCatching();
+log.transports.file.maxSize = 5 * 1024 * 1024;
 import { startLocalServer } from './server/index';
 import { widgetManager, WidgetStatePayload } from './widgetManager';
 import type { ServerConfig, WidgetBoundsInput, ScreenPoint } from './preload';
@@ -104,7 +109,9 @@ app.whenReady().then(async () => {
     baseUrl: `http://127.0.0.1:${port}`,
   };
 
-  console.log(`[StickerDesk] Local Express API listening at ${serverConfig.baseUrl}`);
+  log.info(`[StickerDesk] Local Express API listening at ${serverConfig.baseUrl}`, {
+    logFile: log.transports.file.getFile().path,
+  });
 
   ipcMain.handle('server:get-config', (): ServerConfig => {
     if (!serverConfig) {
@@ -167,7 +174,7 @@ app.whenReady().then(async () => {
     createStudioWindow();
   });
 }).catch((err: unknown) => {
-  console.error('[StickerDesk] Failed to initialize application:', err);
+  log.error('[StickerDesk] Failed to initialize application:', err);
   app.quit();
 });
 
