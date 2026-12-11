@@ -23,6 +23,7 @@ export interface StickerDeskAPI {
   pinSticker: (stickerId: string) => Promise<WidgetStatePayload>;
   getWidgetState: (widgetId: string) => Promise<WidgetStatePayload | null>;
   setWidgetBounds: (widgetId: string, bounds: WidgetBoundsInput) => void;
+  moveWidget: (widgetId: string, coordinates: ScreenPoint) => void;
   showWidgetContextMenu: (widgetId: string) => void;
   setAllClickThrough: (enabled: boolean) => Promise<void>;
   getCursorScreenPoint: () => Promise<ScreenPoint>;
@@ -37,6 +38,9 @@ const api: StickerDeskAPI = {
     ipcRenderer.invoke('widget:get-state', widgetId),
   setWidgetBounds: (widgetId: string, bounds: WidgetBoundsInput): void => {
     ipcRenderer.send('widget:set-bounds', widgetId, bounds);
+  },
+  moveWidget: (widgetId: string, coordinates: ScreenPoint): void => {
+    ipcRenderer.send('widget:move-window', widgetId, coordinates);
   },
   showWidgetContextMenu: (widgetId: string): void => {
     ipcRenderer.send('widget:context-menu', widgetId);

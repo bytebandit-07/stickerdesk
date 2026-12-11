@@ -145,7 +145,12 @@ export const Widget3D: React.FC<Widget3DProps> = ({ widgetState, serverBaseUrl }
       const deltaY = e.screenY - session.startCursorScreenY;
 
       if (session.mode === 'move') {
-        window.stickerdesk.setWidgetBounds(current.id, {
+        // logger.info('Widget3D', 'Moving widget', {
+        //   widgetId: current.id,
+        //   newX: Math.round(session.startWindowX + deltaX),
+        //   newY: Math.round(session.startWindowY + deltaY),
+        // });
+        window.stickerdesk.moveWidget(current.id, {
           x: Math.round(session.startWindowX + deltaX),
           y: Math.round(session.startWindowY + deltaY),
         });
@@ -695,7 +700,8 @@ export const Widget3D: React.FC<Widget3DProps> = ({ widgetState, serverBaseUrl }
         backgroundColor: 'transparent',
         cursor: widgetState.locked ? 'default' : 'grab',
         userSelect: 'none',
-      }}
+        WebkitAppRegion: !widgetState.locked && !widgetState.clickThrough ? 'drag' : 'no-drag'
+      } as React.CSSProperties}
     >
       <div
         ref={mountRef}
@@ -721,7 +727,8 @@ export const Widget3D: React.FC<Widget3DProps> = ({ widgetState, serverBaseUrl }
             border: '1.5px solid #ffffff',
             cursor: 'nwse-resize',
             boxShadow: '0 1px 4px rgba(0,0,0,0.45)',
-          }}
+            // WebkitAppRegion: 'no-drag',
+          } as React.CSSProperties}
         />
       )}
     </div>

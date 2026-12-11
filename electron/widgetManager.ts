@@ -349,7 +349,7 @@ export class WidgetManager {
       frame: false,
       alwaysOnTop: payload.alwaysOnTop,
       skipTaskbar: true,
-      resizable: false,
+      resizable: true,
       hasShadow: false,
       backgroundColor: '#00000000',
       webPreferences: {
@@ -382,6 +382,11 @@ export class WidgetManager {
       this.windows.delete(widgetId);
       this.aspectRatios.delete(widgetId);
       this.sizes.delete(widgetId);
+    });
+
+    win.webContents.on('context-menu', (event) => {
+        event.preventDefault();
+        this.showContextMenu(widgetId);
     });
 
     this.windows.set(widgetId, win);
