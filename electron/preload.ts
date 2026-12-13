@@ -28,6 +28,7 @@ export interface StickerDeskAPI {
   setAllClickThrough: (enabled: boolean) => Promise<void>;
   getCursorScreenPoint: () => Promise<ScreenPoint>;
   onWidgetStateUpdated: (callback: (state: WidgetStatePayload) => void) => () => void;
+  refreshTrayMenu: () => void;
 }
 
 const api: StickerDeskAPI = {
@@ -58,6 +59,7 @@ const api: StickerDeskAPI = {
       ipcRenderer.removeListener('widget:state-updated', listener);
     };
   },
+  refreshTrayMenu: () => ipcRenderer.send("tray:refresh"),
 };
 
 contextBridge.exposeInMainWorld('stickerdesk', api);
