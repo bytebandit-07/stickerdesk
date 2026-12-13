@@ -17,6 +17,7 @@ log.initialize();
 log.errorHandler.startCatching();
 log.transports.file.maxSize = 5 * 1024 * 1024;
 import { startLocalServer } from "./server/index";
+import { shutdownBgWorker } from "./server/routes/models";
 import { widgetManager, WidgetStatePayload } from "./widgetManager";
 import type { ServerConfig, WidgetBoundsInput, ScreenPoint } from "./preload";
 import { MenuItemConstructorOptions } from "electron/main";
@@ -260,6 +261,7 @@ app.whenReady()
 	});
 
 app.on("will-quit", () => {
+	shutdownBgWorker();
 	globalShortcut.unregisterAll();
 	if (appTray) {
 		appTray.destroy();

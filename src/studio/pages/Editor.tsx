@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { removeBackground } from '@imgly/background-removal';
 import { useStudioStore } from '../../store/useStudioStore';
+import {
+  removeBackgroundBiRefNet,
+  getLocalModelStatus,
+  ModelStatus,
+} from '../../lib/image/backgroundRemoval';
 import {
   imageUrlToImageData,
   imageDataToDataUrl,
@@ -109,6 +113,7 @@ export const Editor: React.FC = () => {
   const [bgProgressPct, setBgProgressPct] = useState<number>(0);
   const [bgProgressText, setBgProgressText] = useState<string>('');
   const [showBeforeBg, setShowBeforeBg] = useState<boolean>(false);
+  const [localModelStatus, setLocalModelStatus] = useState<ModelStatus | null>(null);
 
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [statusError, setStatusError] = useState<string | null>(null);
@@ -228,6 +233,24 @@ export const Editor: React.FC = () => {
       openEditorWithFile(null);
     }
   }, [pendingFile, handleLoadFile, openEditorWithFile]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const config = await window.stickerdesk.getServerConfig();
+        const status = await getLocalModelStatus(config.baseUrl);
+        if (!cancelled) {
+          setLocalModelStatus(status);
+        }
+      } catch {
+        // Ignore if server config is not ready yet
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Global Keyboard Shortcuts ('Z', 'H', 'B', 'L', 'C', '[', ']', Spacebar, Ctrl+Z, Ctrl+Y)
   useEffect(() => {
@@ -483,34 +506,26 @@ export const Editor: React.FC = () => {
     if (!currentEntry || isRemovingBg) return;
     setIsRemovingBg(true);
     setStatusError(null);
-    setBgProgressPct(10);
-    setBgProgressText('Loading high-precision ISNet model...');
+    setBgProgressPct(5);
+    setBgProgressText('Checking local BiRefNet-general model...');
 
     try {
-      const sourceDataUrl = imageDataToDataUrl(currentEntry.working);
-      const blob = await removeBackground(sourceDataUrl, {
-        model: 'isnet',
-        output: {
-          quality: 1.0,
-        },
-        progress: (key: string, current: number, total: number) => {
-          if (total > 0) {
-            const pct = Math.min(100, Math.round((current / total) * 100));
-            setBgProgressPct(pct);
-            setBgProgressText(`${key} (${pct}%)`);
-          }
-        },
-      });
+      const config = await window.stickerdesk.getServerConfig();
+      const bgRemovedData = await removeBackgroundBiRefNet(
+        currentEntry.working,
+        config,
+        (pct, text) => {
+          setBgProgressPct(pct);
+          setBgProgressText(text);
+        }
+      );
 
-      const resultUrl = URL.createObjectURL(blob);
-      try {
-        const bgRemovedData = await imageUrlToImageData(resultUrl, 1600);
-        preBgRemovalRef.current = cloneImageData(currentEntry.working);
-        pushHistory(bgRemovedData);
-        setShowBeforeBg(false);
-      } finally {
-        URL.revokeObjectURL(resultUrl);
-      }
+      preBgRemovalRef.current = cloneImageData(currentEntry.working);
+      pushHistory(bgRemovedData);
+      setShowBeforeBg(false);
+      getLocalModelStatus(config.baseUrl)
+        .then((status) => setLocalModelStatus(status))
+        .catch(() => {});
     } catch (err: unknown) {
       setStatusError(
         err instanceof Error
@@ -1429,6 +1444,18 @@ export const Editor: React.FC = () => {
               >
                 {isRemovingBg ? 'Processing...' : 'Remove Background (AI)'}
               </button>
+
+              <div
+                style={{
+                  fontSize: '0.73rem',
+                  color: localModelStatus?.installed ? '#34d399' : '#9ca3af',
+                  lineHeight: 1.3,
+                }}
+              >
+                {localModelStatus?.installed
+                  ? 'Local BiRefNet-general • Ready (Offline)'
+                  : 'Local BiRefNet-general • Downloads once (~490 MB)'}
+              </div>
 
               {/* 1-Click Edge Defringe Filter */}
               <button

@@ -7,6 +7,7 @@ import { Server } from 'http';
 import { stickersRouter } from './routes/stickers';
 import { widgetsRouter } from './routes/widgets';
 import { settingsRouter } from './routes/settings';
+import { modelsRouter } from './routes/models';
 import { getStickersDir } from './db';
 
 export interface ServerInstance {
@@ -20,7 +21,18 @@ export function startLocalServer(token: string): Promise<ServerInstance> {
 
     app.use(
       cors({
-        origin: [/^http:\/\/127\.0\.0\.1(:\d+)?$/, /^http:\/\/localhost(:\d+)?$/],
+        origin: (origin, callback) => {
+          if (
+            !origin ||
+            origin === 'null' ||
+            origin.startsWith('file://') ||
+            /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin)
+          ) {
+            callback(null, true);
+          } else {
+            callback(new Error('Not allowed by CORS'));
+          }
+        },
       })
     );
     app.use(express.json({ limit: '50mb' }));
@@ -53,6 +65,7 @@ export function startLocalServer(token: string): Promise<ServerInstance> {
     app.use('/stickers', stickersRouter);
     app.use('/widgets', widgetsRouter);
     app.use('/settings', settingsRouter);
+    app.use('/ai/models', modelsRouter);
 
     const server = app.listen(0, '127.0.0.1', () => {
       const address = server.address() as AddressInfo;
