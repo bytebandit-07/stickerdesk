@@ -1,3 +1,6 @@
+> [!note]
+> This "fix" only works if you have KDE. It uses KDE's windows rules to manage the widget window.
+
 # StickerDesk 🎨📌
 
 A local-first desktop application for **Linux and Windows** built with Electron, React, TypeScript, Vite, and Three.js. Import images (or pick from the bundled Pokémon Holo Vault), remove backgrounds locally with on-device BiRefNet AI, refine cutouts in a pro-grade sticker editor, and pin interactive 2D or 3D floating sticker widgets directly to your desktop.
