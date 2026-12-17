@@ -1,3 +1,6 @@
+> [!note]
+> This "fix" only works if you have KDE. It uses KDE's windows rules to manage the widget window.
+
 # StickerDesk 🎨📌
 
 A local-first Windows desktop application built with Electron, React, TypeScript, and Vite. Import images, automatically remove backgrounds using local on-device AI, fine-tune boundaries with an editable polygon lasso, add die-cut sticker outlines, and pin them directly to your desktop as interactive floating widgets.
